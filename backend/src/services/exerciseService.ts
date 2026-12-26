@@ -173,13 +173,34 @@ export async function createExercise(
   return decodeRow(created)
 }
 
+/**
+ * A curated row only takes a new video. Clients send the whole form back, so
+ * a name or description that did not change is not an edit.
+ */
+function changesCuratedContent(
+  ex: { name: string; description: string | null },
+  { videoUrl: _videoUrl, name, description, ...taxonomy }: Parameters<typeof updateExercise>[1]
+) {
+  const text = (value: string | null | undefined) => (value ?? '').trim()
+  return (
+    (name !== undefined && text(name) !== text(ex.name)) ||
+    (description !== undefined && text(description) !== text(ex.description)) ||
+    Object.values(taxonomy).some((value) => value !== undefined)
+  )
+}
+
 export async function updateExercise(
   exerciseId: number,
   data: { name?: string; description?: string | null; videoUrl?: string | null } & TaxonomyInput
 ) {
   const ex = await prisma.exercise.findUnique({ where: { id: exerciseId } })
   if (!ex) throw httpError(404, 'Not found')
-  if (ex.isCurated) throw httpError(403, 'Curated exercises are read-only')
+  if (ex.isCurated) {
+    if (changesCuratedContent(ex, data)) {
+      throw httpError(403, 'Curated exercises are read-only, except for the video')
+    }
+    data = { videoUrl: data.videoUrl }
+  }
   if (data.name && data.name !== ex.name) {
     await assertNameAvailable(data.name)
   }
