@@ -296,6 +296,41 @@ describe('curation and aliases', () => {
     expect(res.statusCode).toBe(403)
   })
 
+  it('sets the video of a curated exercise, also when the form sends the unchanged text along', async () => {
+    const videoUrl = 'https://www.youtube.com/shorts/8Vt_KsJ-GYE'
+    for (const body of [
+      { videoUrl },
+      { videoUrl: null },
+      { name: 'Curated Library Row', description: null, videoUrl },
+    ]) {
+      const res = await app.inject({
+        method: 'PATCH',
+        url: `/api/exercises/${curatedId}`,
+        headers: { cookie: authCookie },
+        body,
+      })
+      expect(res.statusCode).toBe(200)
+      expect(res.json().videoUrl).toBe(body.videoUrl)
+      expect(res.json().isCurated).toBe(true)
+    }
+  })
+
+  it.each([
+    { description: 'Other text' },
+    { difficulty: 'expert' },
+    { equipment: [] },
+  ])('returns 403 and keeps the row when a video comes with other changes: %o', async (change) => {
+    const before = await prisma.exercise.findUnique({ where: { id: curatedId } })
+    const res = await app.inject({
+      method: 'PATCH',
+      url: `/api/exercises/${curatedId}`,
+      headers: { cookie: authCookie },
+      body: { videoUrl: 'https://youtu.be/xxxxxxxxxxx', ...change },
+    })
+    expect(res.statusCode).toBe(403)
+    expect(await prisma.exercise.findUnique({ where: { id: curatedId } })).toEqual(before)
+  })
+
   it('returns 403 when deleting a curated exercise', async () => {
     const res = await app.inject({
       method: 'DELETE',

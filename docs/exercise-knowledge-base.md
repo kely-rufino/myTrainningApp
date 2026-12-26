@@ -277,7 +277,7 @@ exercises" entirely (the 62 untagged rows are the evidence). Changes:
 - Uncurated rows are excluded from `search_exercises` results by default
   (still visible to their creator's flows and via an explicit flag).
 - `update/delete` restricted to uncurated rows (curated library is
-  read-only via MCP); deletes already fail when the exercise is in use.
+  read-only, except for `videoUrl`); deletes already fail when the exercise is in use.
 - Promotion to curated is an admin/maintainer action, not an agent one.
 
 ### 4.9 Tool descriptions as the cross-client steering channel

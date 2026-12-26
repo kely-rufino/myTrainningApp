@@ -13,8 +13,9 @@ import {
 import { run } from '../toolResult.js'
 
 // Exercises are a global library shared by all users (not scoped to the
-// caller). Reads are open; curated rows are read-only — agents can only
-// create new (uncurated) exercises or edit/delete uncurated ones. userId is
+// caller). Reads are open; curated rows are read-only except for
+// their video — agents can only create new (uncurated) exercises or
+// edit/delete uncurated ones. userId is
 // accepted for a consistent register*Tools(server, userId) shape.
 export function registerExerciseTools(server: McpServer, _userId: number) {
   server.registerTool(
@@ -80,7 +81,8 @@ export function registerExerciseTools(server: McpServer, _userId: number) {
     'update_exercise',
     {
       title: 'Update exercise',
-      description: 'Edit an UNCURATED exercise (curated library rows are read-only).',
+      description:
+        'Edit an exercise. Curated library rows are read-only except for videoUrl: send only that for them.',
       inputSchema: {
         exerciseId: z.number().int(),
         name: z.string().min(1).max(100).optional(),
